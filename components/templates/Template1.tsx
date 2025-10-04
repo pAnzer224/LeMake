@@ -1,6 +1,6 @@
-import React from 'react';
-import { ResumeData } from '@/types/resume';
-import { Phone, Mail, MapPin, User } from 'lucide-react';
+import React from "react";
+import { ResumeData } from "@/types/resume";
+import { Phone, Mail, MapPin, User } from "lucide-react";
 
 interface Template1Props {
   data: ResumeData;
@@ -8,16 +8,16 @@ interface Template1Props {
 
 export const Template1: React.FC<Template1Props> = ({ data }) => {
   const customization = data.customization || {
-    fonts: { header: 'CabinetGrotesk', secondary: 'Satoshi' },
-    colors: { primary: '#EC4899', secondary: '#64748b', accent: '#EC4899' },
+    fonts: { header: "CabinetGrotesk", secondary: "Satoshi" },
+    colors: { primary: "#EC4899", secondary: "#64748b", accent: "#EC4899" },
   };
 
   const containerStyle = {
-    fontFamily: 'Satoshi, sans-serif',
+    fontFamily: "Satoshi, sans-serif",
   };
 
   const headerStyle = {
-    fontFamily: 'CabinetGrotesk, sans-serif',
+    fontFamily: "CabinetGrotesk, sans-serif",
   };
 
   const sidebarStyle = {
@@ -32,16 +32,16 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
     <div className="resume-container bg-white" style={containerStyle}>
       <div className="flex flex-col lg:flex-row h-full">
         {/* Left Sidebar - Custom Color */}
-        <div 
+        <div
           className="w-full lg:w-1/3 text-white p-4 sm:p-6 lg:p-8"
           style={sidebarStyle}
         >
           {/* Profile Picture */}
           {data.personalInfo.profilePicture ? (
             <div className="flex justify-center mb-6">
-              <img 
-                src={data.personalInfo.profilePicture} 
-                alt="Profile" 
+              <img
+                src={data.personalInfo.profilePicture}
+                alt="Profile"
                 className="w-24 h-24 rounded-full object-cover border-4 border-white"
               />
             </div>
@@ -55,7 +55,9 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
 
           {/* Contact Section */}
           <div className="mb-8">
-            <h3 className="text-lg font-bold uppercase mb-4 tracking-wider">MY CONTACT</h3>
+            <h3 className="text-lg font-bold uppercase mb-4 tracking-wider">
+              MY CONTACT
+            </h3>
             <div className="space-y-3">
               <div className="flex items-center">
                 <Phone className="w-4 h-4 mr-3" />
@@ -74,7 +76,9 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
 
           {/* Skills Section */}
           <div className="mb-8">
-            <h3 className="text-lg font-bold uppercase mb-4 tracking-wider">SKILLS</h3>
+            <h3 className="text-lg font-bold uppercase mb-4 tracking-wider">
+              SKILLS
+            </h3>
             <div className="space-y-2">
               {data.skills.map((skill) => (
                 <div key={skill.id} className="flex items-center">
@@ -87,7 +91,9 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
 
           {/* References Section */}
           <div>
-            <h3 className="text-lg font-bold uppercase mb-4 tracking-wider">REFERENCES</h3>
+            <h3 className="text-lg font-bold uppercase mb-4 tracking-wider">
+              REFERENCES
+            </h3>
             <p className="text-sm">
               {data.references || "To be provided upon request."}
             </p>
@@ -98,36 +104,31 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
         <div className="w-full lg:w-2/3 p-4 sm:p-6 lg:p-8">
           {/* Header */}
           <div className="mb-8">
-            <h1 
+            <h1
               className="text-4xl font-bold text-black mb-2"
               style={headerStyle}
             >
               {data.personalInfo.fullName.toUpperCase()}
             </h1>
-            <h2 
-              className="text-xl text-gray-700"
-              style={headerStyle}
-            >
+            <h2 className="text-xl text-gray-700" style={headerStyle}>
               {data.personalInfo.title.toUpperCase()}
             </h2>
           </div>
 
           {/* About Section */}
           <div className="mb-8">
-            <h3 
+            <h3
               className="text-xl font-bold uppercase mb-4 tracking-wider text-black"
               style={headerStyle}
             >
               ABOUT MYSELF
             </h3>
-            <p className="text-gray-700 leading-relaxed">
-              {data.about}
-            </p>
+            <p className="text-gray-700 leading-relaxed">{data.about}</p>
           </div>
 
           {/* Experience Section */}
           <div className="mb-8">
-            <h3 
+            <h3
               className="text-xl font-bold uppercase mb-4 tracking-wider text-black"
               style={headerStyle}
             >
@@ -137,8 +138,15 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
               {data.workExperience.map((exp) => (
                 <div key={exp.id}>
                   <div className="mb-2">
-                    <h4 className="font-bold text-lg text-black" style={headerStyle}>{exp.company}</h4>
-                    <h5 className="font-semibold" style={accentStyle}>{exp.position}</h5>
+                    <h4
+                      className="font-bold text-lg text-black"
+                      style={headerStyle}
+                    >
+                      {exp.company}
+                    </h4>
+                    <h5 className="font-semibold" style={accentStyle}>
+                      {exp.position}
+                    </h5>
                     <p className="text-sm text-gray-600">
                       {exp.startDate} - {exp.endDate}
                     </p>
@@ -153,7 +161,7 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
 
           {/* Education Section */}
           <div>
-            <h3 
+            <h3
               className="text-xl font-bold uppercase mb-4 tracking-wider text-black"
               style={headerStyle}
             >
@@ -163,8 +171,15 @@ export const Template1: React.FC<Template1Props> = ({ data }) => {
               {data.education.map((edu) => (
                 <div key={edu.id}>
                   <div className="mb-2">
-                    <h4 className="font-bold text-lg text-black" style={headerStyle}>{edu.institution}</h4>
-                    <h5 className="font-semibold" style={accentStyle}>{edu.degree} - {edu.field}</h5>
+                    <h4
+                      className="font-bold text-lg text-black"
+                      style={headerStyle}
+                    >
+                      {edu.institution}
+                    </h4>
+                    <h5 className="font-semibold" style={accentStyle}>
+                      {edu.degree} - {edu.field}
+                    </h5>
                     <p className="text-sm text-gray-600">
                       {edu.startDate} - {edu.endDate}
                     </p>

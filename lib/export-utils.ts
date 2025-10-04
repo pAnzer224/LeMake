@@ -1,27 +1,27 @@
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
-import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
-import { saveAs } from 'file-saver';
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
+import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
+import { saveAs } from "file-saver";
 
-export const exportToPDF = async (elementId: string, filename: string = 'resume.pdf') => {
+export const exportToPDF = async (
+  elementId: string,
+  filename: string = "resume.pdf"
+) => {
   const element = document.getElementById(elementId);
   if (!element) return;
 
   try {
-    // Hide scrollbars and ensure full content is visible
     const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    
-    // Get the full content dimensions
-    const elementRect = element.getBoundingClientRect();
+    document.body.style.overflow = "hidden";
+
     const fullWidth = element.scrollWidth;
     const fullHeight = element.scrollHeight;
 
     const canvas = await html2canvas(element, {
-      scale: 3, // Higher scale for better quality
+      scale: 3,
       useCORS: true,
       allowTaint: true,
-      backgroundColor: '#ffffff',
+      backgroundColor: "#ffffff",
       width: fullWidth,
       height: fullHeight,
       scrollX: 0,
@@ -30,58 +30,58 @@ export const exportToPDF = async (elementId: string, filename: string = 'resume.
       windowHeight: fullHeight,
     });
 
-    // Restore original overflow
     document.body.style.overflow = originalOverflow;
 
-    const imgData = canvas.toDataURL('image/png', 1.0);
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    
-    // Calculate dimensions to fit the page
+    const imgData = canvas.toDataURL("image/png", 1.0);
+    const pdf = new jsPDF("p", "mm", "a4");
+
     const pageWidth = 210;
     const pageHeight = 297;
     const imgWidth = pageWidth;
     const imgHeight = (canvas.height * pageWidth) / canvas.width;
-    
+
     let position = 0;
     let remainingHeight = imgHeight;
 
-    // Add first page
-    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
     remainingHeight -= pageHeight;
 
-    // Add additional pages if needed
     while (remainingHeight > 0) {
       pdf.addPage();
       position = position - pageHeight;
-      const currentPageHeight = Math.min(remainingHeight + pageHeight, pageHeight);
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      const currentPageHeight = Math.min(
+        remainingHeight + pageHeight,
+        pageHeight
+      );
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
       remainingHeight -= pageHeight;
     }
 
     pdf.save(filename);
   } catch (error) {
-    console.error('Error generating PDF:', error);
+    console.error("Error generating PDF:", error);
   }
 };
 
-export const exportToImage = async (elementId: string, filename: string = 'resume.png') => {
+export const exportToImage = async (
+  elementId: string,
+  filename: string = "resume.png"
+) => {
   const element = document.getElementById(elementId);
   if (!element) return;
 
   try {
-    // Hide scrollbars and ensure full content is visible
     const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    
-    // Get the full content dimensions
+    document.body.style.overflow = "hidden";
+
     const fullWidth = element.scrollWidth;
     const fullHeight = element.scrollHeight;
 
     const canvas = await html2canvas(element, {
-      scale: 3, // Higher scale for better quality
+      scale: 3,
       useCORS: true,
       allowTaint: true,
-      backgroundColor: '#ffffff',
+      backgroundColor: "#ffffff",
       width: fullWidth,
       height: fullHeight,
       scrollX: 0,
@@ -90,26 +90,31 @@ export const exportToImage = async (elementId: string, filename: string = 'resum
       windowHeight: fullHeight,
     });
 
-    // Restore original overflow
     document.body.style.overflow = originalOverflow;
 
-    canvas.toBlob((blob) => {
-      if (blob) {
-        saveAs(blob, filename);
-      }
-    }, 'image/png', 1.0);
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          saveAs(blob, filename);
+        }
+      },
+      "image/png",
+      1.0
+    );
   } catch (error) {
-    console.error('Error generating image:', error);
+    console.error("Error generating image:", error);
   }
 };
 
-export const exportToDocx = async (resumeData: any, filename: string = 'resume.docx') => {
+export const exportToDocx = async (
+  resumeData: any,
+  filename: string = "resume.docx"
+) => {
   const doc = new Document({
     sections: [
       {
         properties: {},
         children: [
-          // Header
           new Paragraph({
             children: [
               new TextRun({
@@ -129,7 +134,6 @@ export const exportToDocx = async (resumeData: any, filename: string = 'resume.d
           }),
           new Paragraph({ text: "" }),
 
-          // Contact Info
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             children: [
@@ -166,7 +170,6 @@ export const exportToDocx = async (resumeData: any, filename: string = 'resume.d
           }),
           new Paragraph({ text: "" }),
 
-          // About
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             children: [
@@ -187,7 +190,6 @@ export const exportToDocx = async (resumeData: any, filename: string = 'resume.d
           }),
           new Paragraph({ text: "" }),
 
-          // Skills
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             children: [
@@ -198,19 +200,19 @@ export const exportToDocx = async (resumeData: any, filename: string = 'resume.d
               }),
             ],
           }),
-          ...resumeData.skills.map((skill: any) =>
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: `• ${skill.name}`,
-                  size: 16,
-                }),
-              ],
-            })
+          ...resumeData.skills.map(
+            (skill: any) =>
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: `• ${skill.name}`,
+                    size: 16,
+                  }),
+                ],
+              })
           ),
           new Paragraph({ text: "" }),
 
-          // Work Experience
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             children: [
@@ -250,7 +252,6 @@ export const exportToDocx = async (resumeData: any, filename: string = 'resume.d
             new Paragraph({ text: "" }),
           ]),
 
-          // Education
           new Paragraph({
             heading: HeadingLevel.HEADING_2,
             children: [
@@ -279,16 +280,18 @@ export const exportToDocx = async (resumeData: any, filename: string = 'resume.d
                 }),
               ],
             }),
-            ...(edu.description ? [
-              new Paragraph({
-                children: [
-                  new TextRun({
-                    text: edu.description,
-                    size: 16,
+            ...(edu.description
+              ? [
+                  new Paragraph({
+                    children: [
+                      new TextRun({
+                        text: edu.description,
+                        size: 16,
+                      }),
+                    ],
                   }),
-                ],
-              })
-            ] : []),
+                ]
+              : []),
             new Paragraph({ text: "" }),
           ]),
         ],
@@ -298,9 +301,11 @@ export const exportToDocx = async (resumeData: any, filename: string = 'resume.d
 
   try {
     const buffer = await Packer.toBuffer(doc);
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const blob = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
     saveAs(blob, filename);
   } catch (error) {
-    console.error('Error generating DOCX:', error);
+    console.error("Error generating DOCX:", error);
   }
 };

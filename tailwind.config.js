@@ -16,6 +16,11 @@ module.exports = {
       },
     },
     extend: {
+      fontFamily: {
+        'cabinet': ['CabinetGrotesk', 'sans-serif'],
+        'satoshi': ['Satoshi', 'sans-serif'],
+        'sans': ['Satoshi', 'sans-serif'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

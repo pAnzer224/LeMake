@@ -1,10 +1,7 @@
-import React from 'react';
-import { ResumeData } from '@/types/resume';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Palette, Type } from 'lucide-react';
+"use client";
+import React, { useState } from "react";
+import { Palette, Type, X } from "lucide-react";
+import { ResumeData } from "@/types/resume";
 
 interface CustomizationPanelProps {
   data: ResumeData;
@@ -12,48 +9,13 @@ interface CustomizationPanelProps {
   className?: string;
 }
 
-const availableFonts = [
-  { value: 'CabinetGrotesk', label: 'CabinetGrotesk (Headers)' },
-  { value: 'Satoshi', label: 'Satoshi (Body)' },
-];
-
-const presetColorSchemes = [
-  {
-    name: 'Vibrant Pink',
-    primary: '#EC4899',
-    secondary: '#f472b6',
-    accent: '#fbbf24',
-  },
-  {
-    name: 'Professional Blue',
-    primary: '#1e40af',
-    secondary: '#64748b',
-    accent: '#3b82f6',
-  },
-  {
-    name: 'Corporate Green',
-    primary: '#059669',
-    secondary: '#6b7280',
-    accent: '#10b981',
-  },
-  {
-    name: 'Modern Purple',
-    primary: '#7c3aed',
-    secondary: '#6b7280',
-    accent: '#8b5cf6',
-  },
-  {
-    name: 'Elegant Red',
-    primary: '#dc2626',
-    secondary: '#6b7280',
-    accent: '#ef4444',
-  },
-  {
-    name: 'Warm Orange',
-    primary: '#ea580c',
-    secondary: '#6b7280',
-    accent: '#f97316',
-  },
+const colorPresets = [
+  { name: "Pink", color: "#EC4899" },
+  { name: "Blue", color: "#3B82F6" },
+  { name: "Purple", color: "#8B5CF6" },
+  { name: "Emerald", color: "#10B981" },
+  { name: "Orange", color: "#F97316" },
+  { name: "Slate", color: "#64748B" },
 ];
 
 export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
@@ -61,31 +23,25 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
   onDataChange,
   className,
 }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
   const customization = data.customization || {
-    fonts: { header: 'Inter', secondary: 'Roboto' },
-    colors: { primary: '#1e40af', secondary: '#64748b', accent: '#3b82f6' },
+    fonts: { header: "CabinetGrotesk", secondary: "Satoshi" },
+    colors: { primary: "#EC4899", secondary: "#f472b6", accent: "#EC4899" },
   };
 
-  const updateCustomization = (updates: Partial<ResumeData['customization']>) => {
+  const updateCustomization = (updates: any) => {
     onDataChange({
       ...data,
       customization: {
-        ...customization,
+        fonts: customization.fonts,
+        colors: customization.colors,
         ...updates,
       },
     });
   };
 
-  const updateFonts = (updates: Partial<ResumeData['customization']['fonts']>) => {
-    updateCustomization({
-      fonts: {
-        ...customization.fonts,
-        ...updates,
-      },
-    });
-  };
-
-  const updateColors = (updates: Partial<ResumeData['customization']['colors']>) => {
+  const updateColors = (updates: any) => {
     updateCustomization({
       colors: {
         ...customization.colors,
@@ -94,179 +50,164 @@ export const CustomizationPanel: React.FC<CustomizationPanelProps> = ({
     });
   };
 
-  const applyPreset = (preset: typeof presetColorSchemes[0]) => {
+  const applyPreset = (preset: (typeof colorPresets)[0]) => {
     updateColors({
-      primary: preset.primary,
-      secondary: preset.secondary,
-      accent: preset.accent,
+      primary: preset.color,
+      secondary: preset.color,
+      accent: preset.color,
     });
   };
 
-  return (
-    <div className={`space-y-4 sm:space-y-6 ${className}`}>
-      <div className="flex items-center gap-2 mb-4">
-        <Palette className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-        <h3 className="text-base sm:text-lg font-semibold" style={{ fontFamily: 'CabinetGrotesk, sans-serif' }}>Customize Appearance</h3>
+  const Content = () => (
+    <div className={`space-y-6 ${className || ""}`}>
+      <div className="flex items-center gap-2">
+        <Palette className="w-5 h-5 text-pink-600" />
+        <h3 className="text-lg font-bold text-gray-900">
+          Customize Appearance
+        </h3>
       </div>
 
-      {/* Font Selection */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Type className="w-4 h-4 text-gray-600" />
-          <Label className="text-sm font-medium">Typography</Label>
+      <div className="space-y-6">
+        <div>
+          <label className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
+            <Type className="w-4 h-4" />
+            Font Family
+          </label>
+          <select
+            value="CabinetGrotesk"
+            disabled
+            className="w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-gray-50 text-gray-500"
+          >
+            <option>CabinetGrotesk (Fixed)</option>
+          </select>
+          <p className="text-xs text-gray-500 mt-1">
+            CabinetGrotesk and Satoshi fonts are fixed for optimal design
+          </p>
         </div>
-        
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="header-font" className="text-xs text-muted-foreground">
-              Header Font
-            </Label>
-            <Select
-              value="CabinetGrotesk"
-              disabled
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="CabinetGrotesk (Fixed)" />
-              </SelectTrigger>
-            </Select>
-            <p className="text-xs text-muted-foreground mt-1">CabinetGrotesk is used for all headers</p>
-          </div>
-          
-          <div>
-            <Label htmlFor="secondary-font" className="text-xs text-muted-foreground">
-              Body Font
-            </Label>
-            <Select
-              value="Satoshi"
-              disabled
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Satoshi (Fixed)" />
-              </SelectTrigger>
-            </Select>
-            <p className="text-xs text-muted-foreground mt-1">Satoshi is used for all body text</p>
-          </div>
-        </div>
-      </div>
 
-      {/* Color Presets */}
-      <div className="space-y-4">
-        <Label className="text-sm font-medium">Color Presets</Label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {presetColorSchemes.map((preset) => (
-            <Button
-              key={preset.name}
-              variant="outline"
-              size="sm"
-              onClick={() => applyPreset(preset)}
-              className="flex items-center gap-2 h-auto p-2 text-xs"
-            >
-              <div className="flex gap-1">
+        <div>
+          <label className="text-sm font-medium text-gray-700 mb-3 flex items-center gap-2">
+            <Palette className="w-4 h-4" />
+            Color Scheme
+          </label>
+          <div className="grid grid-cols-3 gap-3">
+            {colorPresets.map((preset) => (
+              <button
+                key={preset.name}
+                onClick={() => applyPreset(preset)}
+                className={`p-4 rounded-xl border-2 transition-all ${
+                  customization.colors.primary === preset.color
+                    ? "border-pink-300 bg-pink-50"
+                    : "border-gray-200 hover:border-gray-300"
+                }`}
+              >
                 <div
-                  className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border"
-                  style={{ backgroundColor: preset.primary }}
+                  className="w-full h-12 rounded-lg mb-2"
+                  style={{ backgroundColor: preset.color }}
                 />
-                <div
-                  className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border"
-                  style={{ backgroundColor: preset.secondary }}
-                />
-                <div
-                  className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border"
-                  style={{ backgroundColor: preset.accent }}
-                />
-              </div>
-              <span className="text-xs truncate">{preset.name}</span>
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {/* Custom Colors */}
-      <div className="space-y-4">
-        <Label className="text-sm font-medium">Custom Colors</Label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <Label htmlFor="primary-color" className="text-xs text-muted-foreground">
-              Primary
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                id="primary-color"
-                type="color"
-                value={customization.colors.primary}
-                onChange={(e) => updateColors({ primary: e.target.value })}
-                className="w-10 h-8 sm:w-12 sm:h-10 p-1 border rounded"
-              />
-              <Input
-                type="text"
-                value={customization.colors.primary}
-                onChange={(e) => updateColors({ primary: e.target.value })}
-                placeholder="#1e40af"
-                className="flex-1 text-xs"
-              />
-            </div>
-          </div>
-          
-          <div>
-            <Label htmlFor="secondary-color" className="text-xs text-gray-600">
-              Secondary
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                id="secondary-color"
-                type="color"
-                value={customization.colors.secondary}
-                onChange={(e) => updateColors({ secondary: e.target.value })}
-                className="w-12 h-10 p-1 border rounded"
-              />
-              <Input
-                type="text"
-                value={customization.colors.secondary}
-                onChange={(e) => updateColors({ secondary: e.target.value })}
-                placeholder="#64748b"
-                className="flex-1 text-xs"
-              />
-            </div>
-          </div>
-          
-          <div>
-            <Label htmlFor="accent-color" className="text-xs text-gray-600">
-              Accent
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                id="accent-color"
-                type="color"
-                value={customization.colors.accent}
-                onChange={(e) => updateColors({ accent: e.target.value })}
-                className="w-12 h-10 p-1 border rounded"
-              />
-              <Input
-                type="text"
-                value={customization.colors.accent}
-                onChange={(e) => updateColors({ accent: e.target.value })}
-                placeholder="#3b82f6"
-                className="flex-1 text-xs"
-              />
-            </div>
+                <span className="text-sm font-medium text-gray-700">
+                  {preset.name}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
-      </div>
 
-      {/* Reset Button */}
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          updateCustomization({
-            fonts: { header: 'Inter', secondary: 'Roboto' },
-            colors: { primary: '#1e40af', secondary: '#64748b', accent: '#3b82f6' },
-          });
-        }}
-        className="w-full"
-      >
-        Reset to Default
-      </Button>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Custom Color
+          </label>
+          <div className="flex gap-3">
+            <input
+              type="color"
+              value={customization.colors.primary}
+              onChange={(e) =>
+                updateColors({
+                  primary: e.target.value,
+                  secondary: e.target.value,
+                  accent: e.target.value,
+                })
+              }
+              className="w-20 h-12 rounded-lg cursor-pointer"
+            />
+            <input
+              type="text"
+              value={customization.colors.primary}
+              onChange={(e) =>
+                updateColors({
+                  primary: e.target.value,
+                  secondary: e.target.value,
+                  accent: e.target.value,
+                })
+              }
+              className="flex-1 px-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        <button
+          onClick={() => {
+            updateCustomization({
+              fonts: { header: "CabinetGrotesk", secondary: "Satoshi" },
+              colors: {
+                primary: "#EC4899",
+                secondary: "#f472b6",
+                accent: "#EC4899",
+              },
+            });
+          }}
+          className="w-full px-4 py-2.5 border border-gray-200 rounded-lg hover:border-pink-300 transition-colors text-gray-700 font-medium"
+        >
+          Reset to Default
+        </button>
+      </div>
     </div>
+  );
+
+  return (
+    <>
+      {/* Desktop */}
+      <div className="hidden md:block">
+        <Content />
+      </div>
+
+      {/* Mobile floating FAB */}
+      <div className="md:hidden">
+        {!isOpen && (
+          <button
+            onClick={() => setIsOpen(true)}
+            className="fixed bottom-6 right-6 z-[9999] w-14 h-14 rounded-full bg-pink-300 text-pink-500 shadow-lg flex items-center justify-center hover:bg-pink-500 hover:text-white/80 transition-colors"
+          >
+            <Palette className="w-6 h-6" />
+          </button>
+        )}
+      </div>
+
+      {/* Mobile bottom sheet */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-[9998] flex items-end md:hidden"
+          onClick={() => setIsOpen(false)}
+        >
+          <div
+            className="bg-white w-full rounded-t-2xl p-6 animate-slide-up max-h-[80vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-bold text-gray-900">
+                Customize Appearance
+              </h3>
+              <button
+                onClick={() => setIsOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center"
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+            <Content />
+          </div>
+        </div>
+      )}
+    </>
   );
 };

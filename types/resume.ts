@@ -65,4 +65,4 @@ export interface ResumeData {
   };
 }
 
-export type TemplateType = 'template1' | 'template2' | 'template3';
+export type TemplateType = "template1" | "template2" | "template3";
