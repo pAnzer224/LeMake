@@ -8,6 +8,7 @@ import { Template3 } from "@/components/templates/Template3";
 import { ResumeEditor } from "@/components/ResumeEditor";
 import { CustomizationPanel } from "@/components/CustomizationPanel";
 import { exportToPDF, exportToImage, exportToDocx } from "@/lib/export-utils";
+
 import {
   Download,
   FileText,
@@ -214,8 +215,8 @@ export default function HomePage() {
                 />
               </div>
 
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                <div className="flex justify-between items-center mb-6">
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="flex justify-between items-center p-6 pb-4">
                   <h2 className="text-xl font-bold text-gray-900">
                     Resume Preview
                   </h2>
@@ -274,13 +275,12 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl overflow-hidden">
-                  <div
-                    id="resume-preview"
-                    className="bg-white rounded-lg overflow-hidden"
-                  >
-                    {renderTemplate()}
-                  </div>
+                <div
+                  id="resume-preview"
+                  className="bg-white overflow-hidden w-full [&_.resume-container>*]:!max-w-none"
+                  style={{ aspectRatio: "8.5/11" }}
+                >
+                  {renderTemplate()}
                 </div>
               </div>
             </div>

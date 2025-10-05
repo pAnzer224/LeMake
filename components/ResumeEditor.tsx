@@ -137,7 +137,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           {/* Tabs */}
           <div className="border-b border-gray-100 bg-gray-50">
-            <div className="flex overflow-x-auto">
+            <div className="flex overflow-x-auto no-scrollbar">
               {[
                 { id: "personal", label: "Personal Info" },
                 { id: "contact", label: "Contact" },

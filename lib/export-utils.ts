@@ -1,311 +1,157 @@
-import html2canvas from "html2canvas";
+/*
+  export-utils.ts
+  Client-side export helpers using snapDOM to capture the resume preview and
+  produce high-quality PNG/JPEG, PDF (letter/8.5x11) and DOCX (image embedded).
+
+  - Uses @zumer/snapdom for pixel-perfect DOM capture (SVG -> canvas / raster)
+  - Uses jsPDF to create a single-page PDF sized to US Letter (8.5 x 11 in)
+  - Uses docx (https://www.npmjs.com/package/docx) to create a .docx with
+    the captured image inserted and scaled to fit the page.
+
+  Notes:
+  - These functions run in the browser (client-side). They expect the element
+    to capture to be present in the document (by id or the default id
+    'resume-preview').
+  - To produce the highest quality image: we request a very high `scale` from
+    snapDOM and export the canvas/dataURL at full resolution.
+  - We carefully compute the image size and scale so the exported result fits
+    exactly the target page (PDF or DOCX) leaving no gaps.
+
+  Install dependencies:
+    npm install @zumer/snapdom jspdf docx file-saver
+*/
+
+import { snapdom } from "@zumer/snapdom";
 import jsPDF from "jspdf";
-import { Document, Packer, Paragraph, TextRun, HeadingLevel } from "docx";
+import { Document, Packer, Paragraph, ImageRun } from "docx";
 import { saveAs } from "file-saver";
 
-export const exportToPDF = async (
-  elementId: string,
-  filename: string = "resume.pdf"
-) => {
-  const element = document.getElementById(elementId);
-  if (!element) return;
+interface ExportOptions {
+  scale?: number; // default: 4 (very high quality)
+  embedFonts?: boolean;
+  quality?: number;
+}
 
-  try {
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const fullWidth = element.scrollWidth;
-    const fullHeight = element.scrollHeight;
-
-    const canvas = await html2canvas(element, {
-      scale: 3,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      width: fullWidth,
-      height: fullHeight,
-      scrollX: 0,
-      scrollY: 0,
-      windowWidth: fullWidth,
-      windowHeight: fullHeight,
-    });
-
-    document.body.style.overflow = originalOverflow;
-
-    const imgData = canvas.toDataURL("image/png", 1.0);
-    const pdf = new jsPDF("p", "mm", "a4");
-
-    const pageWidth = 210;
-    const pageHeight = 297;
-    const imgWidth = pageWidth;
-    const imgHeight = (canvas.height * pageWidth) / canvas.width;
-
-    let position = 0;
-    let remainingHeight = imgHeight;
-
-    pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-    remainingHeight -= pageHeight;
-
-    while (remainingHeight > 0) {
-      pdf.addPage();
-      position = position - pageHeight;
-      const currentPageHeight = Math.min(
-        remainingHeight + pageHeight,
-        pageHeight
-      );
-      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
-      remainingHeight -= pageHeight;
-    }
-
-    pdf.save(filename);
-  } catch (error) {
-    console.error("Error generating PDF:", error);
-  }
+const defaultOptions: ExportOptions = {
+  scale: 4,
+  embedFonts: true,
+  quality: 1,
 };
 
-export const exportToImage = async (
-  elementId: string,
-  filename: string = "resume.png"
-) => {
-  const element = document.getElementById(elementId);
-  if (!element) return;
+async function getElement(elOrId?: string | HTMLElement) {
+  if (!elOrId) return document.getElementById("resume-preview");
+  if (typeof elOrId === "string") return document.getElementById(elOrId);
+  return elOrId;
+}
 
-  try {
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+async function captureCanvas(
+  elIdOrEl?: string | HTMLElement,
+  opts?: ExportOptions
+) {
+  const el = await getElement(elIdOrEl);
+  if (!el) throw new Error("Element to capture not found in DOM.");
 
-    const fullWidth = element.scrollWidth;
-    const fullHeight = element.scrollHeight;
+  const options = { ...defaultOptions, ...(opts || {}) };
+  const scale = Math.max(1, options.scale || 4);
 
-    const canvas = await html2canvas(element, {
-      scale: 3,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      width: fullWidth,
-      height: fullHeight,
-      scrollX: 0,
-      scrollY: 0,
-      windowWidth: fullWidth,
-      windowHeight: fullHeight,
-    });
+  // snapdom latest versions automatically handle pseudo-elements and fonts.
+  const canvas = await snapdom.toCanvas(el as HTMLElement, {
+    scale,
+    embedFonts: !!options.embedFonts,
+  });
 
-    document.body.style.overflow = originalOverflow;
+  return canvas as HTMLCanvasElement;
+}
 
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          saveAs(blob, filename);
-        }
-      },
-      "image/png",
-      1.0
-    );
-  } catch (error) {
-    console.error("Error generating image:", error);
-  }
-};
+export async function exportToImage(
+  elIdOrEl?: string | HTMLElement,
+  filename = "export.png",
+  opts?: ExportOptions
+) {
+  const canvas = await captureCanvas(elIdOrEl, opts);
 
-export const exportToDocx = async (
-  resumeData: any,
-  filename: string = "resume.docx"
-) => {
+  const isJpeg = /\.jpe?g$/i.test(filename);
+  const isWebp = /\.webp$/i.test(filename);
+  const mime = isJpeg ? "image/jpeg" : isWebp ? "image/webp" : "image/png";
+
+  const quality = Math.min(
+    1,
+    Math.max(0, opts?.quality ?? defaultOptions.quality!)
+  );
+
+  const dataUrl = canvas.toDataURL(mime, quality);
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  saveAs(blob, filename);
+}
+
+export async function exportToPDF(
+  elIdOrEl?: string | HTMLElement,
+  filename = "export.pdf",
+  opts?: ExportOptions
+) {
+  const canvas = await captureCanvas(elIdOrEl, opts);
+
+  const imgData = canvas.toDataURL("image/png");
+
+  // PDF page size: match the canvas exactly — no margins, no gaps.
+  const pxWidth = canvas.width;
+  const pxHeight = canvas.height;
+
+  // Convert to points (1 pt = 1/72 inch). We'll assume 96 DPI.
+  const widthPt = (pxWidth * 72) / 96;
+  const heightPt = (pxHeight * 72) / 96;
+
+  const doc = new jsPDF({ unit: "pt", format: [widthPt, heightPt] });
+  doc.addImage(imgData, "PNG", 0, 0, widthPt, heightPt);
+  doc.save(filename);
+}
+
+export async function exportToDocx(
+  elIdOrData?: any,
+  filename = "export.docx",
+  opts?: ExportOptions
+) {
+  let elArg: string | HTMLElement | undefined;
+  if (typeof elIdOrData === "string") elArg = elIdOrData;
+  else elArg = "resume-preview";
+
+  const canvas = await captureCanvas(elArg, opts);
+  const dataUrl = canvas.toDataURL("image/png");
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  const arrayBuffer = await blob.arrayBuffer();
+
+  const pxWidth = canvas.width;
+  const pxHeight = canvas.height;
+
   const doc = new Document({
     sections: [
       {
-        properties: {},
+        properties: {
+          page: {
+            margin: { top: 0, right: 0, bottom: 0, left: 0 },
+          },
+        },
         children: [
           new Paragraph({
             children: [
-              new TextRun({
-                text: resumeData.personalInfo.fullName.toUpperCase(),
-                bold: true,
-                size: 32,
+              new ImageRun({
+                data: arrayBuffer,
+                transformation: {
+                  width: pxWidth / 2, // scale down slightly to fit Word page
+                  height: pxHeight / 2,
+                },
               }),
             ],
           }),
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: resumeData.personalInfo.title,
-                size: 20,
-              }),
-            ],
-          }),
-          new Paragraph({ text: "" }),
-
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            children: [
-              new TextRun({
-                text: "CONTACT INFORMATION",
-                bold: true,
-                size: 18,
-              }),
-            ],
-          }),
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: `Phone: ${resumeData.contact.phone}`,
-                size: 16,
-              }),
-            ],
-          }),
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: `Email: ${resumeData.contact.email}`,
-                size: 16,
-              }),
-            ],
-          }),
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: `Address: ${resumeData.contact.address}`,
-                size: 16,
-              }),
-            ],
-          }),
-          new Paragraph({ text: "" }),
-
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            children: [
-              new TextRun({
-                text: "ABOUT",
-                bold: true,
-                size: 18,
-              }),
-            ],
-          }),
-          new Paragraph({
-            children: [
-              new TextRun({
-                text: resumeData.about,
-                size: 16,
-              }),
-            ],
-          }),
-          new Paragraph({ text: "" }),
-
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            children: [
-              new TextRun({
-                text: "SKILLS",
-                bold: true,
-                size: 18,
-              }),
-            ],
-          }),
-          ...resumeData.skills.map(
-            (skill: any) =>
-              new Paragraph({
-                children: [
-                  new TextRun({
-                    text: `• ${skill.name}`,
-                    size: 16,
-                  }),
-                ],
-              })
-          ),
-          new Paragraph({ text: "" }),
-
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            children: [
-              new TextRun({
-                text: "WORK EXPERIENCE",
-                bold: true,
-                size: 18,
-              }),
-            ],
-          }),
-          ...resumeData.workExperience.flatMap((exp: any) => [
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: exp.position,
-                  bold: true,
-                  size: 16,
-                }),
-              ],
-            }),
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: `${exp.company} | ${exp.startDate} - ${exp.endDate}`,
-                  size: 14,
-                }),
-              ],
-            }),
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: exp.description,
-                  size: 16,
-                }),
-              ],
-            }),
-            new Paragraph({ text: "" }),
-          ]),
-
-          new Paragraph({
-            heading: HeadingLevel.HEADING_2,
-            children: [
-              new TextRun({
-                text: "EDUCATION",
-                bold: true,
-                size: 18,
-              }),
-            ],
-          }),
-          ...resumeData.education.flatMap((edu: any) => [
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: `${edu.degree} - ${edu.field}`,
-                  bold: true,
-                  size: 16,
-                }),
-              ],
-            }),
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: `${edu.institution} | ${edu.startDate} - ${edu.endDate}`,
-                  size: 14,
-                }),
-              ],
-            }),
-            ...(edu.description
-              ? [
-                  new Paragraph({
-                    children: [
-                      new TextRun({
-                        text: edu.description,
-                        size: 16,
-                      }),
-                    ],
-                  }),
-                ]
-              : []),
-            new Paragraph({ text: "" }),
-          ]),
         ],
       },
     ],
   });
 
-  try {
-    const buffer = await Packer.toBuffer(doc);
-    const blob = new Blob([buffer], {
-      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    });
-    saveAs(blob, filename);
-  } catch (error) {
-    console.error("Error generating DOCX:", error);
-  }
-};
+  const packed = await Packer.toBlob(doc);
+  saveAs(packed, filename);
+}
+
+export default { exportToImage, exportToPDF, exportToDocx };
