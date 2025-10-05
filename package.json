@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@zumer/snapdom": "^1.9.13",
+    "clsx": "^2.1.1",
     "docx": "^8.5.0",
     "file-saver": "^2.0.5",
     "html2canvas": "^1.4.1",
